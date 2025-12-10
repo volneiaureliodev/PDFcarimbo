@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Carimbar PDFs — Editor</title>
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- PDF.js (CDN) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <!-- jsPDF (CDN) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Sortable (CDN) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+</head>
+
+<body>
+<header>
+    <h1>Editor de PDFs e Imagens com Carimbo</h1>
+    <p class="subtitle">Fluxo: Enviar → Organizar → Configurar Carimbo → Editar Páginas → Exportar</p>
+    <div class="top-actions">
+        <button id="btn-add-more" class="btn">Adicionar arquivos</button>
+        <button id="btn-export" class="btn primary">Exportar PDF</button>
+    </div>
+</header>
+
+<main>
+    <section id="upload-area" class="card">
+        <div id="dropzone" class="dropzone">
+            <div class="drop-inner">
+                <strong>Arraste PDFs e imagens (JPG/PNG)</strong>
+                <span>ou</span>
+                <button id="btn-select-files" class="btn">Selecionar arquivos</button>
+                <input type="file" id="file-input" multiple accept=".pdf,.jpg,.jpeg,.png" hidden>
+            </div>
+        </div>
+        <div id="file-list" class="file-list" aria-live="polite"></div>
+    </section>
+
+    <section id="gallery-wrapper" class="card">
+        <div class="card-header">
+            <h2>Galeria de Páginas</h2>
+            <div class="gallery-controls">
+                <button id="btn-select-all" class="btn">Selecionar todas</button>
+                <button id="btn-deselect-all" class="btn">Desselecionar</button>
+            </div>
+        </div>
+
+        <div id="pages-gallery" class="gallery" ></div>
+    </section>
+
+    <section id="stamp-config" class="card">
+        <h2>Configuração do Carimbo</h2>
+        <div class="stamp-row">
+            <label class="file-label">Carimbo (PDF ou imagem)
+                <input type="file" id="stamp-upload" accept=".pdf,.jpg,.jpeg,.png">
+            </label>
+            <div class="stamp-preview" id="stamp-preview">Sem carimbo</div>
+        </div>
+
+        <div class="stamp-settings-grid">
+                <label>Formato da página:
+                    <select id="page-format-select">
+                        <option value="A4" selected>A4 (210×297 mm)</option>
+                        <option value="Letter">Letter (8.5×11 in)</option>
+                        <option value="Legal">Legal (8.5×14 in)</option>
+                        <option value="A3">A3 (297×420 mm)</option>
+                        <option value="Custom">Personalizado</option>
+                    </select>
+                </label>
+                <label id="custom-size-row" style="display:none;">Largura (px): <input type="number" id="custom-width" min="100" value="595"></label>
+                <label id="custom-size-row-h" style="display:none;">Altura (px): <input type="number" id="custom-height" min="100" value="842"></label>
+            <label>Tamanho (%): <input type="range" id="stamp-size" min="20" max="300" value="100"></label>
+            <label>Opacidade (%): <input type="range" id="stamp-opacity" min="10" max="100" value="70"></label>
+            <label>Rotação (°): <input type="range" id="stamp-rotation" min="0" max="360" value="0"></label>
+            <label>Posição:
+                <select id="stamp-position">
+                    <option value="bottom-right">Inferior direito</option>
+                    <option value="bottom-left">Inferior esquerdo</option>
+                    <option value="top-right">Superior direito</option>
+                    <option value="top-left">Superior esquerdo</option>
+                    <option value="center">Centro</option>
+                    <option value="custom">Personalizada</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="stamp-actions">
+            <button id="apply-stamp-all" class="btn primary">Aplicar a páginas selecionadas</button>
+            <button id="clear-stamp" class="btn">Remover carimbo selecionado</button>
+            <label style="margin-left:8px">Exportar como:
+                <select id="export-format">
+                    <option value="standard">Padronizar para formato selecionado</option>
+                    <option value="original">Manter tamanho original</option>
+                </select>
+            </label>
+        </div>
+    </section>
+
+    <section id="editor-section" class="card">
+        <div class="card-header">
+            <h2>Editor Individual</h2>
+            <div class="editor-nav">
+                <button id="prev-page" class="btn">◀</button>
+                <span id="editor-page-number">Página 0 / 0</span>
+                <button id="next-page" class="btn">▶</button>
+            </div>
+        </div>
+
+        <div id="editor-canvas-container" class="editor-canvas-container">
+            <canvas id="editor-canvas"></canvas>
+            <img id="editor-stamp" draggable="false" alt="carimbo">
+        </div>
+
+        <div class="editor-controls">
+            <label>Tamanho: <input type="range" id="editor-size" min="20" max="300" value="100"></label>
+            <label>Opacidade: <input type="range" id="editor-opacity" min="10" max="100" value="70"></label>
+            <label>Rotação: <input type="range" id="editor-rotation" min="0" max="360" value="0"></label>
+            <button id="editor-save" class="btn primary">Salvar alterações nesta página</button>
+        </div>
+    </section>
+</main>
+
+<!-- Modal zoom / preview -->
+<div id="modal" class="modal hidden" role="dialog" aria-hidden="true">
+    <div class="modal-content">
+        <button id="modal-close" class="btn">Fechar</button>
+        <div id="modal-body"></div>
+    </div>
+</div>
+
+<footer>
+    <small>Feito com PDF.js, jsPDF e Sortable.js — Tema suave para baixo brilho</small>
+    <input type="file" id="hidden-file-input" hidden>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
